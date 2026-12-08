@@ -1,4 +1,6 @@
-# Delegated Federated Learning controlled experiments
+# SoK: When FL Clients Cannot Train — Delegated Federated Learning for IoT
+
+Research artifact for the two controlled studies accompanying the paper.
 
 This repository contains the reproducibility package for two controlled experiments accompanying a systematization of delegated federated learning (DFL). The experiments provide mechanism-level evidence for composition gaps identified by the systematization. They do not propose a new federated-learning protocol.
 
@@ -66,18 +68,42 @@ analysis/       Gate checks, result collection, statistics, and table generation
 configs/        Frozen protocol, topology, seed, and systems schedules
 manifests/      Frozen PAMAP2 record selections and manifest utilities
 preprocessing/  PAMAP2 parsing, temporal partitioning, windowing, and validation
-results/        Empty raw/processed locations plus frozen CKKS parameters
+results/        Reference experimental results, CKKS parameters, and supplementary analyses
 scripts/        Run allocation, monitoring, key provisioning, and orchestration
 study1/         Go implementation of Study I
 study2/         Python/PyTorch implementation of Study II
 tests/          Protocol, preprocessing, integrity, and analysis tests
 ```
 
-The repository includes selected processed experimental results from the reference campaign. Raw PAMAP2 recordings, secret keys, and complete per-run logs are not distributed.
+The repository includes selected processed experimental results from the reference campaign. Raw PAMAP2 recordings, secret keys, and complete per-run logs are not distributed. The CSV record manifests contain processed features and labels derived from PAMAP2.
 
 ## Prerequisites
 
-Use five physical Linux hosts with routable TCP connectivity. Clone the same committed repository to `~/experiment` on every host. The executor must have passwordless SSH access to O_1, O_2, O_3, and A.
+Use five physical Linux hosts with routable TCP connectivity. The executor must have passwordless SSH access to O_1, O_2, O_3, and A. The full runner requires a Git working tree and checks that all five hosts use the same commit with no tracked modifications.
+
+### Obtaining the artifact source
+
+The archived ZIP contains the source, configurations, manifests and reference results, but does not contain Git history. It can be extracted for source inspection, manifest validation and offline analysis of the supplied results. For the five-host campaign, clone the matching tagged snapshot on every host:
+
+```bash
+git clone --branch usenixsec27-artifact-v1.0.0 \
+  https://github.com/AlghamdiHamed/SoK_DelegatedFL.git ~/experiment
+cd ~/experiment
+git rev-parse HEAD
+```
+
+Use an empty destination or a new directory when cloning; do not overwrite an existing experiment directory. The runner expects the remote working trees at `~/experiment`. Confirm that the printed commit is identical on all hosts. If adapting the network or hardware configurations, commit those changes once and distribute the same resulting commit to every host.
+
+If using only the archived ZIP without access to the remote repository, extract it into a fresh directory on one machine. Before adding datasets, credentials, environments or generated outputs, run the following from the extracted root:
+
+```bash
+git init
+git add -f -- .
+git commit -m "Import archived artifact snapshot"
+git rev-parse HEAD
+```
+
+The forced add includes the supplied reference results that would otherwise be excluded by `.gitignore`. Git may require a locally configured user name and email before committing. Clone that single local repository onto each of the remaining hosts (using SSH or a Git bundle, for example) rather than creating separate commits on each machine. The resulting local commit identifies the reproduction setup, not the original published Git commit. Preserve the original ZIP unchanged for provenance.
 
 Required system tools include Git, OpenSSH, rsync, `flock`, `ss`, `ping`, `iw`, and `ethtool`. Ports 7001/TCP on E and 7002/TCP on A must be reachable from the owners and unused before the runner starts. Synchronize the clocks on all hosts.
 
@@ -101,6 +127,16 @@ cd ~/experiment
 The dependency lock matches the runtimes used in the reference campaign. If a platform cannot install those exact versions, record and justify the amended lock before collecting results; do not combine results from different locks as a matched campaign.
 
 ## Dataset preparation
+
+### Dataset attribution and license
+
+The experiments use PAMAP2 Physical Activity Monitoring. Please cite the original dataset:
+
+> Reiss, A. (2012). PAMAP2 Physical Activity Monitoring [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5NW2H.
+
+The dataset is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). The record manifests in this artifact include selected and transformed PAMAP2 measurements (windowed features, labels and, where applicable, heart-rate targets), as generated by the supplied preprocessing code. These derived dataset records are provided under CC BY 4.0. The original raw recordings are not redistributed.
+
+### Preparing the experimental records
 
 The repository includes the frozen record manifests and their SHA-256 digest. Validate them before deployment:
 
